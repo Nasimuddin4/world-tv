@@ -159,7 +159,14 @@ items.sort(key=lambda x: x[0].lower())
 used = {i[1] for i in items}
 country_list = [[c["code"], c["name"], c["flag"]] for c in countries if c["code"] in used]
 cat_names = [c["name"] for c in cats]
+combo = {}
+for i in items:
+    for x in i[2]:
+        if i[1] and cat_names[x] != "XXX":
+            combo.setdefault((i[1], x), []).append(i)
+combo = {k: v for k, v in combo.items() if len(v) >= 8}  # country + category pages worth having
 data = {
+    "combos": [f"{c}:{x}" for c, x in sorted(combo)],
     "countries": country_list,
     "categories": cat_names,
     "cricket": sorted({i[0] for i in items if i[0] in CRICKET}),
@@ -200,7 +207,11 @@ def card(c):
     return f'<div class="card"><div class="lg">{lg}</div><h3 class="n">{E(c[0])}</h3><div class="m">{meta}</div></div>'
 
 
-def page(path, title, desc, h1, intro, chans, preset):
+def links(pairs):
+    return "".join(f'<a href="{p}">{E(t)}</a>' for p, t in pairs)
+
+
+def page(path, title, desc, h1, intro, chans, preset, popular="", about="", crumb=None):
     url = BASE + path
     ld = [{"@context": "https://schema.org", "@type": "WebSite", "name": "World TV", "url": BASE + "/",
            "potentialAction": {"@type": "SearchAction", "target": BASE + "/?q={search_term_string}",
@@ -209,13 +220,14 @@ def page(path, title, desc, h1, intro, chans, preset):
         ld.append({"@context": "https://schema.org", "@type": "CollectionPage", "name": h1, "url": url, "description": desc,
                    "breadcrumb": {"@type": "BreadcrumbList", "itemListElement": [
                        {"@type": "ListItem", "position": 1, "name": "World TV", "item": BASE + "/"},
-                       {"@type": "ListItem", "position": 2, "name": h1, "item": url}]}})
+                       *([{"@type": "ListItem", "position": 2, "name": crumb[1], "item": BASE + crumb[0]}] if crumb else []),
+                       {"@type": "ListItem", "position": 3 if crumb else 2, "name": h1, "item": url}]}})
     preset = dict(preset, path=path, title=title)
     out = TPL
     for k, v in {
         "TITLE": E(title), "DESC": E(desc), "CANON": url, "BASE": BASE, "H1": E(h1), "INTRO": E(intro),
         "COUNT": f"{len(chans):,} channels", "CARDS": "".join(card(c) for c in chans[:120]),
-        "CATLINKS": cat_links, "COUNTRYLINKS": country_links, "UPDATED": today,
+        "CATLINKS": cat_links, "COUNTRYLINKS": country_links, "UPDATED": today, "POPULAR": popular, "ABOUT": about,
         "JSONLD": json.dumps(ld, ensure_ascii=False).replace("</", "<\\/"),
         "PRESET": json.dumps(preset, ensure_ascii=False).replace("</", "<\\/"),
     }.items():
@@ -232,33 +244,57 @@ def names(chans, n=5):
 
 by_src = lambda L: sorted(L, key=lambda c: (-len(c[4]), c[0].lower()))
 paths = []
-paths.append(page("/", f"World TV – Watch {len(items):,} Free Live TV Channels Online",
-                  f"Watch {len(items):,} free live TV channels from {len(country_list)} countries online: news, sports, cricket, movies, kids, music and more. No sign-up.",
-                  "Free Live TV Channels from Around the World",
+catslug = lambda i: slug(cat_names[i])
+top_c = [c for c in sorted(ccount, key=lambda c: -ccount[c]) if c in cname]
+top_cats = [n for n in ("News", "Sports", "Movies", "Music", "Kids", "Entertainment", "Documentary", "Religious") if catcount.get(cat_names.index(n))]
+home_links = links([(f"/category/{slug(n)}/", f"{n} live TV") for n in top_cats] + [("/cricket/", "Cricket live TV")]
+                   + [(f"/country/{c.lower()}/", f"{cname[c][0]} live TV") for c in dict.fromkeys(top_c[:12] + ["BD", "PK"]) if c in cname])
+home_about = f"""<section class="about"><h2>About live TV on World TV</h2>
+<p>World TV is a free live TV guide and player. It brings {len(items):,} publicly available channels from {len(country_list)} countries into one page, so you can watch live TV online in your browser on a phone, tablet, laptop or smart TV.</p>
+<h3>How do I watch live TV online for free?</h3><p>Search for a channel, or choose a country or category, then tap the channel to start the live stream. There is nothing to install and no account to create.</p>
+<h3>Which live TV channels can I watch?</h3><p>News, sports, cricket, movies, music, kids, documentary, religious and general channels. The list is refreshed every day.</p>
+<h3>Why is a channel not playing?</h3><p>Some broadcasters stop their stream for a while or limit it to their own country. When a channel has more than one source, the player tries the next one automatically.</p></section>"""
+paths.append(page("/", f"Live TV – Watch {len(items):,} Free TV Channels Online | World TV",
+                  f"Watch live TV online free: {len(items):,} channels from {len(country_list)} countries. Live news, sports, cricket, movies, kids and music. No sign-up.",
+                  "Watch Live TV Online Free",
                   f"Stream {len(items):,} free, publicly available live TV channels from {len(country_list)} countries in your browser. Search by name or browse by country and category.",
-                  items, {}))
+                  items, {}, home_links, home_about))
 for code, name, flag in country_list:
     L = [i for i in items if i[1] == code]
-    paths.append(page(f"/country/{code.lower()}/", f"{name} Live TV Channels – {len(L):,} Free Channels | World TV",
-                      f"Watch {len(L):,} free live TV channels from {name} online: {names(L)} and more. Free streaming, no sign-up.",
+    mine = sorted((x for c, x in combo if c == code), key=lambda x: -len(combo[code, x]))
+    paths.append(page(f"/country/{code.lower()}/", f"{name} Live TV – Watch {len(L):,} Free Channels Online | World TV" if len(L) > 1 else f"{name} Live TV – Watch Online Free | World TV",
+                      f"Watch {name} live TV online free: {names(L)}{' and more' if len(L) > 5 else ''}. Free streaming, no sign-up.",
                       f"{name} Live TV Channels",
-                      f"Watch {len(L):,} free {name} TV channels live online, including {names(L)}.",
-                      L, {"country": code}))
+                      f"Watch {len(L):,} free {name} TV channel{'s' if len(L) > 1 else ''} live online, including {names(L)}.",
+                      L, {"country": code},
+                      links((f"/country/{code.lower()}/{catslug(x)}/", f"{name} {cat_names[x].lower()} TV") for x in mine)))
+for (code, x), L in sorted(combo.items()):
+    name, n = cname[code][0], cat_names[x]
+    others = [y for c, y in combo if c == code and y != x]
+    paths.append(page(f"/country/{code.lower()}/{catslug(x)}/", f"{name} {n} Live TV – {len(L):,} Free Channels | World TV",
+                      f"Watch {len(L):,} {name} {n.lower()} TV channels live online free: {names(L)} and more. No sign-up.",
+                      f"{name} {n} Live TV Channels",
+                      f"{len(L):,} free {n.lower()} channels from {name}, including {names(L)}.",
+                      L, {"country": code, "cat": x},
+                      links([(f"/country/{code.lower()}/", f"All {name} TV"), (f"/category/{catslug(x)}/", f"All {n.lower()} TV")]
+                            + [(f"/country/{code.lower()}/{catslug(y)}/", f"{name} {cat_names[y].lower()} TV") for y in others]),
+                      crumb=(f"/country/{code.lower()}/", f"{name} Live TV Channels")))
 for i, n in live_cats:
     L = [c for c in items if i in c[2]]
     if n == "Sports":
         L = by_src(L)
-    paths.append(page(f"/category/{slug(n)}/", f"{n} Live TV Channels – {len(L):,} Free Channels | World TV",
-                      f"Watch {len(L):,} free live {n.lower()} TV channels online from around the world: {names(L)} and more.",
+    mine = sorted((c for c, x in combo if x == i), key=lambda c: -len(combo[c, i]))[:24]
+    paths.append(page(f"/category/{slug(n)}/", f"{n} Live TV – Watch {len(L):,} Free Channels Online | World TV",
+                      f"Watch {n.lower()} live TV online free: {len(L):,} channels from around the world, including {names(L)}.",
                       f"{n} Live TV Channels",
                       f"Free live {n.lower()} TV from around the world, including {names(L)}.",
-                      L, {"cat": i}))
+                      L, {"cat": i}, links((f"/country/{c.lower()}/{slug(n)}/", f"{cname[c][0]} {n.lower()} TV") for c in mine)))
 L = by_src([c for c in items if c[0] in CRICKET])
 paths.append(page("/cricket/", f"Live Cricket TV Channels – Watch Free Cricket TV Online | World TV",
                   f"Watch free live cricket TV channels online: {names(L, 6)}. Free, official streams in your browser.",
                   "Live Cricket TV Channels",
                   f"Free and official live cricket channels: {names(L, 6)}. Live match coverage depends on each broadcaster's rights in your country.",
-                  L, {"cricket": 1}))
+                  L, {"cricket": 1}, links([("/category/sports/", "All sports TV")] + [(f"/country/{c.lower()}/", f"{cname[c][0]} live TV") for c in ("IN", "PK", "BD") if c in cname])))
 
 sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
 for p in paths:
@@ -270,6 +306,25 @@ open(os.path.join(SITE, "robots.txt"), "w", encoding="utf-8").write(f"User-agent
 open(os.path.join(SITE, "favicon.svg"), "w", encoding="utf-8").write(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="4" y="12" width="56" height="38" rx="8" fill="#141821" stroke="#4f8cff" stroke-width="4"/>'
     '<path d="M24 58h16M32 50v8" stroke="#4f8cff" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="31" r="7" fill="#ff4d5e"/></svg>')
+
+json.dump({"name": "World TV – Live TV", "short_name": "World TV", "description": "Free live TV channels from around the world",
+           "start_url": "/", "display": "standalone", "background_color": "#0b0d12", "theme_color": "#0b0d12",
+           "icons": [{"src": f"/icon-{s}.png", "sizes": f"{s}x{s}", "type": "image/png"} for s in (192, 512)]},
+          open(os.path.join(SITE, "manifest.webmanifest"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+for s in (192, 512):
+    ip = os.path.join(SITE, f"icon-{s}.png")
+    if not os.path.exists(ip):
+        try:
+            from PIL import Image, ImageDraw
+            im = Image.new("RGB", (512, 512), "#0b0d12")
+            dr = ImageDraw.Draw(im)
+            dr.rounded_rectangle((80, 130, 432, 350), 40, fill="#141821", outline="#4f8cff", width=24)
+            dr.line((256, 350, 256, 400), fill="#4f8cff", width=24)
+            dr.line((180, 405, 332, 405), fill="#4f8cff", width=24)
+            dr.ellipse((214, 198, 298, 282), fill="#ff4d5e")
+            im.resize((s, s), Image.LANCZOS).save(ip, optimize=True)
+        except ImportError:
+            pass
 
 og = os.path.join(SITE, "og.png")
 if not os.path.exists(og):

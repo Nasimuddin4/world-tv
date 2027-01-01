@@ -18,6 +18,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0b0d12">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="preload" href="/data.json" as="fetch" crossorigin>
 <script type="application/ld+json">{{JSONLD}}</script>
@@ -67,6 +69,12 @@ h1{font-size:20px;margin:0 0 4px}
 .fav.on{color:#ffc940}
 #more{display:block;margin:18px auto;height:1px}
 .empty{color:var(--mut);text-align:center;padding:60px 0}
+.pop{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.pop a{background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:5px 12px;font-size:13px;text-decoration:none;color:var(--tx)}
+.pop a:hover{border-color:var(--acc)}
+#more{text-align:center;padding:14px 0}
+.about{color:var(--mut);max-width:900px;margin:0 0 20px;font-size:13px}
+.about h2{color:var(--tx);font-size:16px;margin:0 0 6px}.about h3{color:var(--tx);font-size:14px;margin:14px 0 2px}.about p{text-align:left;margin:0}
 footer{color:var(--mut);font-size:12px;padding:24px 16px 32px;border-top:1px solid var(--line);margin-top:20px}
 footer .in{max-width:1400px;margin:0 auto}
 footer a{color:var(--mut)}
@@ -74,7 +82,7 @@ footer details{margin:0 0 12px}
 footer summary{cursor:pointer;color:var(--tx);font-weight:600;margin-bottom:8px}
 footer ul{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px 14px}
 footer p{text-align:center;margin:16px 0 0}
-@media(max-width:640px){header{padding:8px 10px;gap:8px}select{flex:1 1 40%;max-width:none}.chips{flex:1 1 100%;overflow-x:auto}.chip{flex:1 0 auto;padding:7px 10px}#grid{grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.card .lg{height:48px}.card img{max-height:48px}main{padding:10px}h1{font-size:17px}}
+@media(max-width:640px){.pop{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.pop a{flex:0 0 auto}header{padding:8px 10px;gap:8px}select{flex:1 1 40%;max-width:none}.chips{flex:1 1 100%;overflow-x:auto}.chip{flex:1 0 auto;padding:7px 10px}#grid{grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.card .lg{height:48px}.card img{max-height:48px}main{padding:10px}h1{font-size:17px}}
 </style>
 </head>
 <body>
@@ -85,7 +93,9 @@ footer p{text-align:center;margin:16px 0 0}
   <select id="cat" aria-label="Category"><option value="">All categories</option></select>
   <div class="chips"><button class="chip" id="sports">⚽ Sports</button>
   <button class="chip" id="cricket">🏏 Cricket</button>
-  <button class="chip" id="favs">★ Favorites</button></div>
+  <button class="chip" id="favs">★ Favorites</button>
+  <button class="chip" id="recent">🕘 Recent</button>
+  <button class="chip" id="random">🎲 Random</button></div>
 </header>
 <main>
   <section id="player">
@@ -100,27 +110,32 @@ footer p{text-align:center;margin:16px 0 0}
   </section>
   <h1 id="h1">{{H1}}</h1>
   <p id="intro">{{INTRO}}</p>
+  <nav class="pop" id="pop" aria-label="Popular live TV pages">{{POPULAR}}</nav>
   <p id="info">{{COUNT}}</p>
   <div id="grid">{{CARDS}}</div>
-  <div id="more"></div>
+  <div id="more"><button class="btn" id="morebtn" hidden>Show more channels</button></div>
 </main>
 <footer><div class="in">
+  {{ABOUT}}
   <details><summary>Live TV by category</summary><ul>{{CATLINKS}}</ul></details>
   <details><summary>Live TV by country</summary><ul>{{COUNTRYLINKS}}</ul></details>
-  <p>World TV links to publicly available streams listed by the open-source <a href="https://github.com/iptv-org/iptv" target="_blank" rel="noopener">iptv-org</a> and <a href="https://github.com/Free-TV/IPTV" target="_blank" rel="noopener">Free-TV</a> projects (free and official channels only), plus official YouTube and Dailymotion live embeds. No video is hosted here. Some streams may be offline or geo-restricted. Channel list updated {{UPDATED}}.</p>
+  <p>World TV links to publicly available streams listed by the open-source <a href="https://github.com/iptv-org/iptv" target="_blank" rel="noopener">iptv-org</a> and <a href="https://github.com/Free-TV/IPTV" target="_blank" rel="noopener">Free-TV</a> projects (free and official channels only), plus official YouTube and Dailymotion live embeds. No video is hosted here. Some streams may be offline or geo-restricted. Channel list updated {{UPDATED}}. This site uses cookieless Vercel Analytics to count visits and channel plays.</p>
 </div></footer>
+<script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};window.si=window.si||function(){(window.siq=window.siq||[]).push(arguments)};</script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
 <script>window.PRESET={{PRESET}};</script>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const PAGE=120,P=window.PRESET||{};
-let D,C={},CK=new Set(),list=[],shown=0,hls=null,cur=null,favs=new Set(JSON.parse(localStorage.getItem('wtv_favs')||'[]')),favOnly=false,cricket=!!P.cricket;
+let D,C={},CK=new Set(),list=[],shown=0,hls=null,cur=null,favs=new Set(JSON.parse(localStorage.getItem('wtv_favs')||'[]')),favOnly=false,recOnly=false,autoMax=360,rec=JSON.parse(localStorage.getItem('wtv_recent')||'[]'),CB=new Set(),cricket=!!P.cricket;
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const idOf=c=>(c[1]||'xx')+':'+c[0];
 
 fetch('/data.json').then(r=>r.json()).then(d=>{
-  D=d;CK=new Set(d.cricket||[]);
+  D=d;CK=new Set(d.cricket||[]);CB=new Set(d.combos||[]);
   d.countries.forEach(([code,name,flag])=>C[code]=[name,flag]);
   const counts={};d.channels.forEach(c=>counts[c[1]]=(counts[c[1]]||0)+1);
   $('#country').insertAdjacentHTML('beforeend',d.countries.slice().sort((a,b)=>a[1].localeCompare(b[1]))
@@ -138,34 +153,38 @@ function label(){
   const co=$('#country').value,ca=$('#cat').value;
   if(cricket)return 'Live Cricket TV Channels';
   if(favOnly)return 'Your Favorite Channels';
+  if(recOnly)return 'Recently Watched Channels';
   if(co&&co!=='-'&&ca==='')return `${C[co][0]} Live TV Channels`;
   if(!co&&ca!=='')return `${D.categories[+ca]} Live TV Channels`;
   if(co&&co!=='-'&&ca!=='')return `${C[co][0]} ${D.categories[+ca]} Live TV Channels`;
-  return 'Free Live TV Channels from Around the World';
+  return 'Watch Live TV Online Free';
 }
 function sync(){
   const co=$('#country').value,ca=$('#cat').value,q=$('#q').value.trim();
   let p='/';
-  if(!favOnly&&!q){
+  if(!favOnly&&!recOnly&&!q){
     if(cricket&&!co&&ca==='')p='/cricket/';
     else if(!cricket&&co&&co!=='-'&&ca==='')p='/country/'+co.toLowerCase()+'/';
+    else if(!cricket&&co&&ca!==''&&CB.has(co+':'+ca))p='/country/'+co.toLowerCase()+'/'+slug(D.categories[+ca])+'/';
     else if(!cricket&&!co&&ca!=='')p='/category/'+slug(D.categories[+ca])+'/';
   }
   if(location.pathname!==p)history.replaceState(null,'',p+location.hash);
   const h=label();$('#h1').textContent=h;
-  $('#intro').style.display=p===P.path?'':'none';
+  $('#intro').style.display=$('#pop').style.display=p===P.path?'':'none';
   if(!cur)document.title=p===P.path&&P.title?P.title:`${h} – ${list.length.toLocaleString()} Free Channels | World TV`;
 }
 function filter(){
   const q=$('#q').value.trim().toLowerCase(),co=$('#country').value,ca=$('#cat').value;
-  list=D.channels.filter(c=>(!q||c[0].toLowerCase().includes(q))&&(!co||(co==='-'?!c[1]:c[1]===co))&&(ca===''||c[2].includes(+ca))&&(!cricket||CK.has(c[0]))&&(!favOnly||favs.has(idOf(c))));
+  list=D.channels.filter(c=>(!q||c[0].toLowerCase().includes(q))&&(!co||(co==='-'?!c[1]:c[1]===co))&&(ca===''||c[2].includes(+ca))&&(!cricket||CK.has(c[0]))&&(!favOnly||favs.has(idOf(c)))&&(!recOnly||rec.includes(idOf(c))));
+  if(recOnly)list.sort((a,b)=>rec.indexOf(idOf(a))-rec.indexOf(idOf(b)));
   const sp=cricket||(ca!==''&&D.categories[+ca]==='Sports');
-  if(sp)list.sort((a,b)=>b[4].length-a[4].length||a[0].localeCompare(b[0]));
+  if(sp&&!recOnly)list.sort((a,b)=>b[4].length-a[4].length||a[0].localeCompare(b[0]));
   $('#sports').classList.toggle('on',ca!==''&&D.categories[+ca]==='Sports');
   $('#cricket').classList.toggle('on',cricket);
-  $('#grid').innerHTML='';shown=0;
+  $('#favs').classList.toggle('on',favOnly);$('#recent').classList.toggle('on',recOnly);
+  $('#grid').innerHTML='';shown=0;autoMax=360;
   $('#info').textContent=list.length?`${list.length.toLocaleString()} channels${sp?' · most sources first':''}`:'';
-  if(!list.length)$('#grid').innerHTML=`<div class="empty" style="grid-column:1/-1">${favOnly?'No favorites yet. Tap ☆ on a channel to save it.':'No channels match your search.'}</div>`;
+  if(!list.length)$('#grid').innerHTML=`<div class="empty" style="grid-column:1/-1">${favOnly?'No favorites yet. Tap ☆ on a channel to save it.':recOnly?'Nothing watched yet. Play a channel and it will show here.':'No channels match your search.'}</div>`;
   more();sync();
 }
 function more(){
@@ -177,8 +196,9 @@ function more(){
       <h3 class="n">${esc(c[0])}</h3><div class="m">${co?co[1]+' '+esc(co[0]):'🌐'}${cats?' · '+esc(cats):''}</div></div>`;
   }).join('');
   $('#grid').insertAdjacentHTML('beforeend',html);shown+=PAGE;
+  $('#morebtn').hidden=!(shown<list.length&&shown>=autoMax);
 }
-new IntersectionObserver(e=>{if(e[0].isIntersecting&&D&&shown<list.length)more()},{rootMargin:'800px'}).observe($('#more'));
+new IntersectionObserver(e=>{if(e[0].isIntersecting&&D&&shown<list.length&&shown<autoMax)more()},{rootMargin:'800px'}).observe($('#more'));
 
 $('#grid').addEventListener('click',e=>{
   if(!D)return;
@@ -187,12 +207,15 @@ $('#grid').addEventListener('click',e=>{
     localStorage.setItem('wtv_favs',JSON.stringify([...favs]));f.classList.toggle('on');f.textContent=favs.has(id)?'★':'☆';return}
   const card=e.target.closest('.card');if(card&&card.dataset.i)play(list[card.dataset.i]);
 });
+$('#morebtn').onclick=()=>{autoMax=shown+360;more()};
 let t;$('#q').addEventListener('input',()=>{clearTimeout(t);t=setTimeout(filter,180)});
 $('#country').onchange=$('#cat').onchange=()=>{cricket=false;filter()};
 $('#sports').onclick=()=>{const i=D.categories.indexOf('Sports');cricket=false;$('#cat').value=$('#cat').value===String(i)?'':i;filter()};
 $('#cricket').onclick=()=>{cricket=!cricket;if(cricket){$('#country').value='';$('#cat').value=''}filter()};
-$('#favs').onclick=()=>{favOnly=!favOnly;$('#favs').classList.toggle('on',favOnly);filter()};
-$('#home').onclick=e=>{e.preventDefault();$('#q').value='';$('#country').value='';$('#cat').value='';favOnly=false;cricket=false;$('#favs').classList.remove('on');stop();filter()};
+$('#favs').onclick=()=>{favOnly=!favOnly;recOnly=false;filter()};
+$('#recent').onclick=()=>{recOnly=!recOnly;favOnly=false;filter()};
+$('#random').onclick=()=>{if(list.length)play(list[Math.floor(Math.random()*list.length)])};
+$('#home').onclick=e=>{e.preventDefault();$('#q').value='';$('#country').value='';$('#cat').value='';favOnly=recOnly=false;cricket=false;stop();filter()};
 $('#close').onclick=stop;
 $('#share').onclick=()=>{navigator.clipboard.writeText(location.href).then(()=>{$('#share').textContent='Copied!';setTimeout(()=>$('#share').textContent='Copy link',1500)})};
 $('#src').onchange=()=>load(+$('#src').value);
@@ -210,6 +233,8 @@ function play(c){
   $('#player').classList.add('show');
   history.replaceState(null,'',location.pathname+'#'+encodeURIComponent(idOf(c)));
   document.title='Watch '+c[0]+' Live – World TV';
+  const id=idOf(c);rec=[id,...rec.filter(x=>x!==id)].slice(0,40);localStorage.setItem('wtv_recent',JSON.stringify(rec));
+  window.va('pageview',{path:'/watch/'+(c[1]||'xx').toLowerCase()+'/'+(slug(c[0])||'channel'),route:'/watch/[country]/[channel]'});
   window.scrollTo({top:0,behavior:'smooth'});
   load(0);
 }
